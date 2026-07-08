@@ -152,8 +152,15 @@ button {
 
 .empty-panel p:last-child {
   margin-bottom: 0;
+}
+
+.empty-panel p {
   color: #475569;
   line-height: 1.6;
+}
+
+.seed-summary {
+  font-weight: 700;
 }
 
 @media (max-width: 720px) {
