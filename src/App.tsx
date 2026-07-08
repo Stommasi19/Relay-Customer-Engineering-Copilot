@@ -1,5 +1,10 @@
 import { useState } from 'react'
-import { integrationEvents, tickets } from './data'
+import {
+  customers,
+  integrationEvents,
+  tickets,
+  type Ticket,
+} from './data'
 
 type View = 'tickets' | 'logs'
 
@@ -16,9 +21,47 @@ const views: Array<{ id: View; label: string; kicker: string }> = [
   },
 ]
 
+const priorityRank: Record<Ticket['priority'], number> = {
+  urgent: 0,
+  high: 1,
+  normal: 2,
+}
+
+const sortedTickets = [...tickets].sort((a, b) => {
+  const priorityDelta = priorityRank[a.priority] - priorityRank[b.priority]
+
+  if (priorityDelta !== 0) {
+    return priorityDelta
+  }
+
+  return Date.parse(b.updatedAt) - Date.parse(a.updatedAt)
+})
+
+function formatDate(value: string) {
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(new Date(value))
+}
+
+function getCustomer(ticket: Ticket) {
+  return customers.find((customer) => customer.id === ticket.customerId)
+}
+
+function getLastEventTime(ticketId: string) {
+  return integrationEvents
+    .filter((event) => event.ticketId === ticketId)
+    .sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt))[0]
+    ?.occurredAt
+}
+
 function App() {
   const [activeView, setActiveView] = useState<View>('tickets')
+  const [selectedTicketId, setSelectedTicketId] = useState(sortedTickets[0].id)
   const currentView = views.find((view) => view.id === activeView)!
+  const selectedTicket = tickets.find((ticket) => ticket.id === selectedTicketId)
 
   return (
     <main className="app-shell">
@@ -55,20 +98,105 @@ function App() {
             <p className="eyebrow">Relay MVP</p>
             <h2>{currentView.label}</h2>
           </div>
-          <span className="status-pill">PR 1 shell</span>
+          <span className="status-pill">PR 3 inbox</span>
         </header>
 
-        <section className="empty-panel" aria-labelledby="empty-title">
-          <p className="eyebrow">{currentView.kicker}</p>
-          <h3 id="empty-title">{currentView.label} view ready for MVP data</h3>
-          <p>
-            Seeded Zendesk, Jira, GitHub, and log data is available. The inbox
-            and console rendering land in the next PRs.
-          </p>
-          <p className="seed-summary">
-            {tickets.length} tickets and {integrationEvents.length} log events seeded.
-          </p>
-        </section>
+        {activeView === 'tickets' ? (
+          <section className="ticket-inbox" aria-label="Assigned tickets">
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Ticket</th>
+                    <th>Customer</th>
+                    <th>Requester</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>SLA</th>
+                    <th>Provider</th>
+                    <th>Error</th>
+                    <th>Last event</th>
+                    <th>Owner</th>
+                    <th>Next action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sortedTickets.map((ticket) => {
+                    const customer = getCustomer(ticket)
+                    const lastEventTime = getLastEventTime(ticket.id)
+                    const selected = ticket.id === selectedTicketId
+
+                    return (
+                      <tr
+                        key={ticket.id}
+                        className={selected ? 'selected' : ''}
+                        onClick={() => setSelectedTicketId(ticket.id)}
+                      >
+                        <td>
+                          <button
+                            type="button"
+                            className="ticket-link"
+                            aria-pressed={selected}
+                          >
+                            <strong>{ticket.externalId}</strong>
+                            <span>{ticket.title}</span>
+                          </button>
+                        </td>
+                        <td>{customer?.name ?? 'Unknown'}</td>
+                        <td>{ticket.requesterName}</td>
+                        <td>
+                          <span className={`badge ${ticket.priority}`}>
+                            {ticket.priority}
+                          </span>
+                        </td>
+                        <td>
+                          <span className={`badge ${ticket.status}`}>
+                            {ticket.status}
+                          </span>
+                        </td>
+                        <td>
+                          <span className={`badge ${ticket.slaStatus}`}>
+                            {ticket.slaStatus.replace('_', ' ')}
+                          </span>
+                        </td>
+                        <td>
+                          <span className="badge neutral">{ticket.provider}</span>
+                        </td>
+                        <td>
+                          <span className="badge neutral">
+                            {ticket.errorType.replace('_', ' ')}
+                          </span>
+                        </td>
+                        <td>
+                          {lastEventTime ? formatDate(lastEventTime) : 'No events'}
+                        </td>
+                        <td>{ticket.owner}</td>
+                        <td>{ticket.nextAction}</td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {selectedTicket ? (
+              <aside className="selection-panel" aria-live="polite">
+                <p className="eyebrow">Selected ticket</p>
+                <h3>{selectedTicket.externalId}</h3>
+                <p>{selectedTicket.nextAction}</p>
+              </aside>
+            ) : null}
+          </section>
+        ) : (
+          <section className="empty-panel" aria-labelledby="empty-title">
+            <p className="eyebrow">{currentView.kicker}</p>
+            <h3 id="empty-title">{currentView.label} view ready for MVP data</h3>
+            <p>
+              {tickets.length} tickets and {integrationEvents.length} log events
+              seeded. Console rendering lands after the inbox and workspace.
+            </p>
+          </section>
+        )}
       </section>
     </main>
   )
