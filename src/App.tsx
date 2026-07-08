@@ -6,6 +6,7 @@ import {
   investigationNotes,
   linkedRecords,
   tickets,
+  type IntegrationEvent,
   type Ticket,
 } from './data'
 
@@ -53,6 +54,14 @@ function getCustomer(ticket: Ticket) {
   return customers.find((customer) => customer.id === ticket.customerId)
 }
 
+function getCustomerById(customerId: string) {
+  return customers.find((customer) => customer.id === customerId)
+}
+
+function getTicketById(ticketId: string) {
+  return tickets.find((ticket) => ticket.id === ticketId)
+}
+
 function getLastEventTime(ticketId: string) {
   return integrationEvents
     .filter((event) => event.ticketId === ticketId)
@@ -94,11 +103,50 @@ function getNotes(ticketId: string) {
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
 }
 
+function getRelatedTickets(ticket: Ticket) {
+  return tickets
+    .filter((candidate) => candidate.id !== ticket.id)
+    .map((candidate) => {
+      const sameCustomer = candidate.customerId === ticket.customerId
+      const sameProvider = candidate.provider === ticket.provider
+      const sameError = candidate.errorType === ticket.errorType
+      let score = 0
+
+      if (sameCustomer && sameProvider && sameError) {
+        score = 4
+      } else if (sameCustomer && sameProvider) {
+        score = 3
+      } else if (sameProvider && sameError) {
+        score = 2
+      } else if (sameCustomer) {
+        score = 1
+      }
+
+      return { ticket: candidate, score }
+    })
+    .filter((match) => match.score > 0)
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        Date.parse(b.ticket.updatedAt) - Date.parse(a.ticket.updatedAt),
+    )
+    .slice(0, 3)
+    .map((match) => match.ticket)
+}
+
+function uniqueValues<T>(values: T[]) {
+  return Array.from(new Set(values))
+}
+
 function App() {
   const [activeView, setActiveView] = useState<View>('tickets')
   const [selectedTicketId, setSelectedTicketId] = useState(sortedTickets[0].id)
   const currentView = views.find((view) => view.id === activeView)!
   const selectedTicket = tickets.find((ticket) => ticket.id === selectedTicketId)
+  const openTicket = (ticketId: string) => {
+    setSelectedTicketId(ticketId)
+    setActiveView('tickets')
+  }
 
   return (
     <main className="app-shell">
@@ -217,28 +265,31 @@ function App() {
             </div>
 
             {selectedTicket ? (
-              <TicketWorkspace ticket={selectedTicket} />
+              <TicketWorkspace
+                ticket={selectedTicket}
+                onSelectTicket={setSelectedTicketId}
+              />
             ) : null}
           </section>
         ) : (
-          <section className="empty-panel" aria-labelledby="empty-title">
-            <p className="eyebrow">{currentView.kicker}</p>
-            <h3 id="empty-title">{currentView.label} view ready for MVP data</h3>
-            <p>
-              {tickets.length} tickets and {integrationEvents.length} log events
-              seeded. Console rendering lands after the inbox and workspace.
-            </p>
-          </section>
+          <LogsConsole onSelectTicket={openTicket} />
         )}
       </section>
     </main>
   )
 }
 
-function TicketWorkspace({ ticket }: { ticket: Ticket }) {
+function TicketWorkspace({
+  ticket,
+  onSelectTicket,
+}: {
+  ticket: Ticket
+  onSelectTicket: (ticketId: string) => void
+}) {
   const customer = getCustomer(ticket)
   const integration = getIntegration(ticket)
   const failureEvents = getFailureEvents(ticket).slice(0, 4)
+  const relatedTickets = getRelatedTickets(ticket)
   const records = getLinkedRecords(ticket.id)
   const notes = getNotes(ticket.id)
 
@@ -354,6 +405,31 @@ function TicketWorkspace({ ticket }: { ticket: Ticket }) {
 
       <section className="workspace-grid">
         <div className="panel">
+          <p className="eyebrow">Related Zendesk history</p>
+          <div className="record-list">
+            {relatedTickets.length > 0 ? (
+              relatedTickets.map((relatedTicket) => (
+                <button
+                  key={relatedTicket.id}
+                  type="button"
+                  className="related-ticket"
+                  onClick={() => onSelectTicket(relatedTicket.id)}
+                >
+                  <span className="badge neutral">{relatedTicket.externalId}</span>
+                  <strong>{relatedTicket.title}</strong>
+                  <span>
+                    {relatedTicket.provider} ·{' '}
+                    {relatedTicket.errorType.replace('_', ' ')}
+                  </span>
+                </button>
+              ))
+            ) : (
+              <p>No related tickets yet.</p>
+            )}
+          </div>
+        </div>
+
+        <div className="panel">
           <p className="eyebrow">Linked Jira / GitHub records</p>
           <div className="record-list">
             {records.length > 0 ? (
@@ -396,6 +472,162 @@ function TicketWorkspace({ ticket }: { ticket: Ticket }) {
         </div>
       </section>
     </section>
+  )
+}
+
+function LogsConsole({
+  onSelectTicket,
+}: {
+  onSelectTicket: (ticketId: string) => void
+}) {
+  const [customerId, setCustomerId] = useState('')
+  const [provider, setProvider] = useState('')
+  const [statusCode, setStatusCode] = useState('')
+  const [errorType, setErrorType] = useState('')
+
+  const filteredEvents = integrationEvents
+    .filter((event) => {
+      return (
+        (!customerId || event.customerId === customerId) &&
+        (!provider || event.provider === provider) &&
+        (!statusCode || String(event.statusCode) === statusCode) &&
+        (!errorType || event.errorType === errorType)
+      )
+    })
+    .sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt))
+
+  const clearFilters = () => {
+    setCustomerId('')
+    setProvider('')
+    setStatusCode('')
+    setErrorType('')
+  }
+
+  return (
+    <section className="logs-console" aria-label="Integration logs">
+      <div className="filter-bar">
+        <label>
+          Customer
+          <select value={customerId} onChange={(event) => setCustomerId(event.target.value)}>
+            <option value="">All</option>
+            {customers.map((customer) => (
+              <option key={customer.id} value={customer.id}>
+                {customer.name}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label>
+          Provider
+          <select value={provider} onChange={(event) => setProvider(event.target.value)}>
+            <option value="">All</option>
+            {uniqueValues(integrationEvents.map((event) => event.provider)).map((value) => (
+              <option key={value} value={value}>
+                {value}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label>
+          Status
+          <select
+            value={statusCode}
+            onChange={(event) => setStatusCode(event.target.value)}
+          >
+            <option value="">All</option>
+            {uniqueValues(integrationEvents.map((event) => event.statusCode)).map((value) => (
+              <option key={value} value={value}>
+                {value}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label>
+          Error
+          <select value={errorType} onChange={(event) => setErrorType(event.target.value)}>
+            <option value="">All</option>
+            {uniqueValues(integrationEvents.map((event) => event.errorType)).map((value) => (
+              <option key={value} value={value}>
+                {value.replace('_', ' ')}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <button type="button" className="clear-button" onClick={clearFilters}>
+          Clear filters
+        </button>
+      </div>
+
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Customer</th>
+              <th>Provider</th>
+              <th>Event</th>
+              <th>Status</th>
+              <th>Error</th>
+              <th>Request</th>
+              <th>Payload</th>
+              <th>Ticket</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filteredEvents.length > 0 ? (
+              filteredEvents.map((event) => (
+                <LogRow
+                  key={event.id}
+                  event={event}
+                  onSelectTicket={onSelectTicket}
+                />
+              ))
+            ) : (
+              <tr>
+                <td colSpan={9}>No log events match the current filters.</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )
+}
+
+function LogRow({
+  event,
+  onSelectTicket,
+}: {
+  event: IntegrationEvent
+  onSelectTicket: (ticketId: string) => void
+}) {
+  const customer = getCustomerById(event.customerId)
+  const ticket = getTicketById(event.ticketId)
+
+  return (
+    <tr onClick={() => onSelectTicket(event.ticketId)}>
+      <td>{formatDate(event.occurredAt)}</td>
+      <td>{customer?.name ?? 'Unknown'}</td>
+      <td>
+        <span className="badge neutral">{event.provider}</span>
+      </td>
+      <td>{event.eventType}</td>
+      <td>
+        <span className={`badge ${event.errorType}`}>{event.statusCode}</span>
+      </td>
+      <td>{event.errorType.replace('_', ' ')}</td>
+      <td>{event.requestId}</td>
+      <td>{event.payloadSummary}</td>
+      <td>
+        <button type="button" className="ticket-link">
+          {ticket?.externalId ?? event.ticketId}
+        </button>
+      </td>
+    </tr>
   )
 }
 
