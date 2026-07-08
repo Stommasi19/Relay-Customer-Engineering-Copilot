@@ -159,10 +159,6 @@ button {
   line-height: 1.6;
 }
 
-.seed-summary {
-  font-weight: 700;
-}
-
 .ticket-inbox {
   display: grid;
   gap: 16px;
@@ -245,20 +241,24 @@ tr:last-child td {
 }
 
 .badge.urgent,
-.badge.breached {
+.badge.breached,
+.badge.auth_expired {
   background: #fee2e2;
   color: #991b1b;
 }
 
 .badge.high,
 .badge.at_risk,
-.badge.open {
+.badge.open,
+.badge.timeout,
+.badge.rate_limited {
   background: #ffedd5;
   color: #9a3412;
 }
 
 .badge.normal,
-.badge.pending {
+.badge.pending,
+.badge.malformed_payload {
   background: #dbeafe;
   color: #1e40af;
 }
@@ -274,20 +274,123 @@ tr:last-child td {
   color: #475569;
 }
 
-.selection-panel {
+.ticket-workspace,
+.panel {
   border: 1px solid #d8e0e6;
   border-radius: 8px;
   background: #ffffff;
+}
+
+.ticket-workspace {
+  display: grid;
+  gap: 16px;
+  padding: 18px;
+}
+
+.ticket-header,
+.badge-row,
+.evidence-item,
+.record-item {
+  display: flex;
+  gap: 12px;
+}
+
+.ticket-header {
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.ticket-header h3,
+.panel h4,
+.record-item h4 {
+  margin: 0;
+}
+
+.badge-row {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.diagnosis-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.diagnosis-strip > div,
+.panel {
   padding: 16px;
 }
 
-.selection-panel h3 {
-  margin: 4px 0 8px;
+.diagnosis-strip > div {
+  border-radius: 8px;
+  background: #f0fdfa;
 }
 
-.selection-panel p:last-child {
-  margin-bottom: 0;
+.diagnosis-strip strong,
+.diagnosis-strip span {
+  display: block;
+  margin-top: 6px;
+}
+
+.workspace-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.panel p,
+.record-item p,
+.evidence-item p {
   color: #475569;
+  line-height: 1.6;
+}
+
+dl {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 0;
+}
+
+dt {
+  color: #64748b;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+dd {
+  margin: 2px 0 0;
+}
+
+.evidence-list,
+.record-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.evidence-item,
+.record-item {
+  align-items: flex-start;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 12px;
+}
+
+.evidence-item:first-child,
+.record-item:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.evidence-item p,
+.record-item p {
+  margin-bottom: 0;
+}
+
+.record-item span:last-child {
+  color: #64748b;
+  font-size: 0.875rem;
 }
 
 @media (max-width: 720px) {
@@ -312,4 +415,19 @@ tr:last-child td {
     align-items: flex-start;
     flex-direction: column;
   }
+
+  .ticket-header,
+  .diagnosis-strip,
+  .workspace-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ticket-header {
+    display: grid;
+  }
+
+  .badge-row {
+    justify-content: flex-start;
+  }
+
 }

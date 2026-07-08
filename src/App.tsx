@@ -2,6 +2,9 @@ import { useState } from 'react'
 import {
   customers,
   integrationEvents,
+  integrations,
+  investigationNotes,
+  linkedRecords,
   tickets,
   type Ticket,
 } from './data'
@@ -57,6 +60,40 @@ function getLastEventTime(ticketId: string) {
     ?.occurredAt
 }
 
+function getIntegration(ticket: Ticket) {
+  return integrations.find(
+    (integration) =>
+      integration.customerId === ticket.customerId &&
+      integration.provider === ticket.provider,
+  )
+}
+
+function getFailureEvents(ticket: Ticket) {
+  const directEvents = integrationEvents.filter((event) => event.ticketId === ticket.id)
+  const fallbackEvents =
+    directEvents.length >= 3
+      ? directEvents
+      : integrationEvents.filter(
+          (event) =>
+            event.customerId === ticket.customerId &&
+            event.provider === ticket.provider,
+        )
+
+  return fallbackEvents
+    .filter((event) => event.errorType !== 'none')
+    .sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt))
+}
+
+function getLinkedRecords(ticketId: string) {
+  return linkedRecords.filter((record) => record.ticketId === ticketId)
+}
+
+function getNotes(ticketId: string) {
+  return investigationNotes
+    .filter((note) => note.ticketId === ticketId)
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+}
+
 function App() {
   const [activeView, setActiveView] = useState<View>('tickets')
   const [selectedTicketId, setSelectedTicketId] = useState(sortedTickets[0].id)
@@ -98,7 +135,7 @@ function App() {
             <p className="eyebrow">Relay MVP</p>
             <h2>{currentView.label}</h2>
           </div>
-          <span className="status-pill">PR 3 inbox</span>
+          <span className="status-pill">Static MVP</span>
         </header>
 
         {activeView === 'tickets' ? (
@@ -180,11 +217,7 @@ function App() {
             </div>
 
             {selectedTicket ? (
-              <aside className="selection-panel" aria-live="polite">
-                <p className="eyebrow">Selected ticket</p>
-                <h3>{selectedTicket.externalId}</h3>
-                <p>{selectedTicket.nextAction}</p>
-              </aside>
+              <TicketWorkspace ticket={selectedTicket} />
             ) : null}
           </section>
         ) : (
@@ -199,6 +232,170 @@ function App() {
         )}
       </section>
     </main>
+  )
+}
+
+function TicketWorkspace({ ticket }: { ticket: Ticket }) {
+  const customer = getCustomer(ticket)
+  const integration = getIntegration(ticket)
+  const failureEvents = getFailureEvents(ticket).slice(0, 4)
+  const records = getLinkedRecords(ticket.id)
+  const notes = getNotes(ticket.id)
+
+  return (
+    <section className="ticket-workspace" aria-label={`${ticket.externalId} workspace`}>
+      <header className="ticket-header">
+        <div>
+          <p className="eyebrow">{ticket.externalId}</p>
+          <h3>{ticket.title}</h3>
+        </div>
+        <div className="badge-row">
+          <span className={`badge ${ticket.priority}`}>{ticket.priority}</span>
+          <span className={`badge ${ticket.status}`}>{ticket.status}</span>
+          <span className={`badge ${ticket.slaStatus}`}>
+            {ticket.slaStatus.replace('_', ' ')}
+          </span>
+          <span className="badge neutral">{ticket.owner}</span>
+        </div>
+      </header>
+
+      <section className="diagnosis-strip">
+        <div>
+          <p className="eyebrow">Likely cause</p>
+          <strong>{ticket.diagnosis}</strong>
+          <span>{ticket.confidence}</span>
+        </div>
+        <div>
+          <p className="eyebrow">Blocker</p>
+          <span>{ticket.blocker}</span>
+        </div>
+        <div>
+          <p className="eyebrow">Next action</p>
+          <span>{ticket.nextAction}</span>
+        </div>
+      </section>
+
+      <div className="workspace-grid">
+        <section className="panel">
+          <p className="eyebrow">Customer context</p>
+          <h4>{customer?.name ?? 'Unknown customer'}</h4>
+          <dl>
+            <div>
+              <dt>Domain</dt>
+              <dd>{customer?.domain ?? 'Unknown'}</dd>
+            </div>
+            <div>
+              <dt>Plan</dt>
+              <dd>{customer?.plan ?? 'Unknown'}</dd>
+            </div>
+            <div>
+              <dt>Environment</dt>
+              <dd>{customer?.environment ?? 'Unknown'}</dd>
+            </div>
+            <div>
+              <dt>Requester</dt>
+              <dd>
+                {ticket.requesterName} · {ticket.requesterEmail}
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        <section className="panel">
+          <p className="eyebrow">Original customer message</p>
+          <p>{ticket.customerMessage}</p>
+        </section>
+
+        <section className="panel">
+          <p className="eyebrow">Integration status</p>
+          <h4>{ticket.provider}</h4>
+          <dl>
+            <div>
+              <dt>Status</dt>
+              <dd>
+                <span className={`badge ${integration?.status ?? 'neutral'}`}>
+                  {integration?.status ?? 'unknown'}
+                </span>
+              </dd>
+            </div>
+            <div>
+              <dt>Config</dt>
+              <dd>{integration?.configSummary ?? 'No integration metadata.'}</dd>
+            </div>
+            <div>
+              <dt>Last healthy</dt>
+              <dd>
+                {integration?.lastHealthyAt
+                  ? formatDate(integration.lastHealthyAt)
+                  : 'Unknown'}
+              </dd>
+            </div>
+          </dl>
+        </section>
+      </div>
+
+      <section className="panel">
+        <p className="eyebrow">Failure evidence</p>
+        <div className="evidence-list">
+          {failureEvents.map((event) => (
+            <article key={event.id} className="evidence-item">
+              <span className={`badge ${event.errorType}`}>{event.statusCode}</span>
+              <div>
+                <strong>{event.eventType}</strong>
+                <p>
+                  {formatDate(event.occurredAt)} · {event.requestId} ·{' '}
+                  {event.payloadSummary}
+                </p>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="workspace-grid">
+        <div className="panel">
+          <p className="eyebrow">Linked Jira / GitHub records</p>
+          <div className="record-list">
+            {records.length > 0 ? (
+              records.map((record) => (
+                <article key={record.id} className="record-item">
+                  <span className="badge neutral">{record.provider}</span>
+                  <div>
+                    <h4>
+                      {record.externalId}: {record.title}
+                    </h4>
+                    <p>{record.summary}</p>
+                    <span>{record.status}</span>
+                  </div>
+                </article>
+              ))
+            ) : (
+              <p>No linked engineering records yet.</p>
+            )}
+          </div>
+        </div>
+
+        <div className="panel">
+          <p className="eyebrow">Investigation notes</p>
+          <div className="record-list">
+            {notes.length > 0 ? (
+              notes.map((note) => (
+                <article key={note.id} className="record-item">
+                  <span className="badge neutral">{note.type.replace('_', ' ')}</span>
+                  <div>
+                    <h4>{note.author}</h4>
+                    <p>{note.body}</p>
+                    <span>{formatDate(note.createdAt)}</span>
+                  </div>
+                </article>
+              ))
+            ) : (
+              <p>No investigation notes yet.</p>
+            )}
+          </div>
+        </div>
+      </section>
+    </section>
   )
 }
 
