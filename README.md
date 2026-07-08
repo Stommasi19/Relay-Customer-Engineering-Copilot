@@ -1,53 +1,112 @@
 # Relay Customer Engineering Copilot
 
-Relay is a support-ticket workspace for customer engineering teams.
+Relay is a debugging workspace for Technical Support Engineers and Product Support Engineers handling customer integration failures.
 
-It helps technical support engineers, solutions engineers, and implementation engineers investigate customer issues without jumping between tickets, logs, Jira, GitHub, docs, and internal notes.
+The MVP shows one focused workflow: a customer reports that GitHub issue sync stopped working, and the support engineer can diagnose the likely cause from Zendesk ticket context, API logs, Jira/GitHub engineering records, related history, and investigation notes.
 
-## The Product
+## Target Role
 
-Relay starts from the support engineer's daily work: tickets.
+Relay is built as a portfolio project for:
 
-Each ticket opens into a focused workspace with the context needed to understand what is happening:
+- Technical Support Engineer
+- Product Support Engineer
+- API Support Engineer
+- Customer Support Engineer
 
-- Customer and environment details.
-- Linked Jira issues, GitHub issues, and pull requests.
-- Integration events and API failures.
-- Investigation notes.
-- Current blocker, owner, and next action.
+The product is intentionally support-work first. It is not an AI chatbot, CRM, or integration platform in this MVP.
 
-The first goal is not to build another AI chatbot. Relay is meant to be useful as support infrastructure first. Agents can connect to Relay through MCP later, but the product itself should help a human support engineer do the work clearly.
+## Demo Scenario
 
-## Who It Is For
+```text
+Customer: Acme Analytics
+Zendesk Ticket: ZD-1842
+Issue: GitHub issue sync stopped creating linked issues
+Failure: 401 Unauthorized
+Likely root cause: expired GitHub OAuth token
+Next action: ask an Acme admin to reconnect GitHub
+```
 
-- Technical Support Engineers debugging customer-reported issues.
-- Implementation Engineers configuring and validating customer integrations.
-- Solutions Engineers explaining integration behavior and product gaps.
-- Customer Engineering teams that need reusable context across tickets.
+Relay helps answer:
 
-## What Relay Helps Answer
-
-- What is this customer reporting?
-- What systems are involved?
+- What did the customer report?
+- What customer environment is affected?
+- What logs show the failure pattern?
 - Has this happened before?
-- Are there related Jira or GitHub records?
-- Did an integration fail because of auth, permissions, rate limits, malformed data, or configuration?
-- What should the support engineer do next?
+- Is there related Jira or GitHub engineering context?
+- What should support tell the customer next?
 
-## First Demo
+## MVP Includes
 
-The first demo will use fake seeded tickets and mock integration data.
+- Zendesk-style ticket inbox.
+- Ticket workspace for the selected customer issue.
+- Customer context and original requester message.
+- Current diagnosis, blocker, owner, and next action.
+- API log / integration event evidence.
+- Related Zendesk ticket history.
+- Linked Jira and GitHub records.
+- Seeded investigation notes.
+- Filterable logs console.
+- Static seeded data, no external API credentials required.
 
-Someone should be able to open Relay, click a ticket, and understand the product in under a minute:
+## Deliberate Cuts
 
-1. View a support-ticket inbox.
-2. Open a ticket workspace.
-3. See linked customer, integration, Jira, GitHub, and event context.
-4. Inspect failures from a debugging console.
-5. View MCP setup instructions for connecting external agents.
+- No real Zendesk, Jira, GitHub, or webhook API integrations.
+- No backend API yet.
+- No database.
+- No authentication.
+- No built-in AI.
+- No MCP setup screen.
+- No writes back to external systems.
 
-## Current Status
+Those are later credibility layers. The first goal is proving the support debugging workflow.
 
-Relay is in the product and system design phase.
+## Run Locally
 
-The current architecture notes live in [docs/architecture.md](docs/architecture.md).
+```bash
+npm install
+npm run dev
+```
+
+Then open the local Vite URL, usually:
+
+```text
+http://127.0.0.1:5173/
+```
+
+Build check:
+
+```bash
+npm run build
+```
+
+## Railway Deployment
+
+This repo includes a `Dockerfile` and `Caddyfile` for Railway deployment.
+
+The Docker build:
+
+1. Installs dependencies with Node 22.
+2. Runs `npm run build`.
+3. Serves the Vite `dist` output with Caddy.
+
+Railway should use:
+
+- Build: Dockerfile.
+- Runtime port: `$PORT`.
+- Static output served from: `dist`.
+
+Docker verification requires Docker Desktop or another running Docker daemon:
+
+```bash
+docker build -t relay-mvp .
+```
+
+## Future Backend Path
+
+After the static MVP is convincing, add a small FastAPI backend:
+
+- `GET /tickets`
+- `GET /tickets/{id}`
+- `GET /integration-events`
+
+Keep Zendesk/Jira/GitHub as seeded linked records until the UI proves the workflow.
