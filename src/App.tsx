@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { integrationEvents, tickets } from './data'
 
 type View = 'tickets' | 'logs'
 
@@ -61,8 +62,11 @@ function App() {
           <p className="eyebrow">{currentView.kicker}</p>
           <h3 id="empty-title">{currentView.label} view ready for MVP data</h3>
           <p>
-            This shell establishes the support-tool layout. Seeded Zendesk,
-            Jira, GitHub, and log data will land in the next PR.
+            Seeded Zendesk, Jira, GitHub, and log data is available. The inbox
+            and console rendering land in the next PRs.
+          </p>
+          <p className="seed-summary">
+            {tickets.length} tickets and {integrationEvents.length} log events seeded.
           </p>
         </section>
       </section>
