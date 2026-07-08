@@ -164,6 +164,47 @@ button {
   gap: 16px;
 }
 
+.logs-console {
+  display: grid;
+  gap: 16px;
+}
+
+.filter-bar {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  border: 1px solid #d8e0e6;
+  border-radius: 8px;
+  background: #ffffff;
+  padding: 16px;
+}
+
+.filter-bar label {
+  display: grid;
+  gap: 6px;
+  color: #64748b;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.filter-bar select,
+.clear-button {
+  min-height: 38px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1f2937;
+  font: inherit;
+  padding: 8px 10px;
+}
+
+.clear-button {
+  align-self: end;
+  cursor: pointer;
+  font-weight: 700;
+}
+
 .table-wrap {
   overflow-x: auto;
   border: 1px solid #d8e0e6;
@@ -393,6 +434,31 @@ dd {
   font-size: 0.875rem;
 }
 
+.related-ticket {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  border: 0;
+  border-top: 1px solid #e2e8f0;
+  background: transparent;
+  color: #334155;
+  cursor: pointer;
+  padding: 12px 0 0;
+  text-align: left;
+}
+
+.related-ticket:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.related-ticket:focus-visible,
+.clear-button:focus-visible,
+.filter-bar select:focus-visible {
+  outline: 2px solid #0f766e;
+  outline-offset: 2px;
+}
+
 @media (max-width: 720px) {
   .app-shell {
     grid-template-columns: 1fr;
@@ -430,4 +496,7 @@ dd {
     justify-content: flex-start;
   }
 
+  .filter-bar {
+    grid-template-columns: 1fr;
+  }
 }
