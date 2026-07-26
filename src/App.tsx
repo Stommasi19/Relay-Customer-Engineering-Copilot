@@ -630,5 +630,4 @@ function LogRow({
     </tr>
   )
 }
-
 export default App
