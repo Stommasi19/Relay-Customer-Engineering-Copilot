@@ -156,7 +156,7 @@ function App() {
             R
           </span>
           <div>
-            <p className="eyebrow">Customer Engineering</p>
+            <p className="eyebrow">Integration Operations</p>
             <h1>Relay</h1>
           </div>
         </div>

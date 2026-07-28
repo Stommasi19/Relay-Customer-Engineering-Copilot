@@ -1,6 +1,6 @@
 # Relay Architecture
 
-Relay is a support-ticket-first web application for customer engineering work.
+Relay is an issue-first web application for integration operations.
 
 This document captures the current system design direction. It should evolve as the product becomes clearer.
 

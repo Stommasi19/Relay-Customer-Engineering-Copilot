@@ -2,13 +2,13 @@
 
 ## MVP Objective
 
-Build a portfolio-ready Technical Support Engineer demo that proves Relay helps debug customer integration failures faster than jumping between Zendesk, logs, Jira, GitHub, and internal notes.
+Build a portfolio-ready product demo that shows how Relay helps teams investigate integration failures without jumping between Zendesk, logs, Jira, GitHub, and internal notes.
 
 The MVP is successful when a hiring reviewer can open the app, inspect one seeded customer incident, and understand the root cause and next action in under 60 seconds.
 
 ## Target Persona
 
-Primary persona: Technical Support Engineer / Product Support Engineer.
+Primary persona: a product, operations, or engineering teammate investigating an integration issue.
 
 Use case:
 
@@ -433,7 +433,7 @@ Goal: make the project legible to hiring reviewers.
 
 Tasks:
 
-- Position Relay for Technical Support Engineer / Product Support Engineer roles.
+- Position Relay as evidence of broad product, operations, and engineering problem-solving.
 - Explain the Acme demo scenario.
 - Name the recognizable systems: Zendesk, Jira, GitHub, and API logs.
 - List what the MVP includes.
@@ -488,7 +488,7 @@ Done when:
 - Can they see the Zendesk/Jira/GitHub/logs context in one place?
 - Can they state the next customer-facing action?
 - Does the app avoid AI/MCP distractions?
-- Does the README connect the project to Technical Support Engineer roles?
+- Does the README make the project’s cross-functional value clear?
 
 ## First Implementation Task
 

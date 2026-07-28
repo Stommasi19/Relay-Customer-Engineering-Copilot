@@ -39,7 +39,7 @@ docs/screenshots/
 - Tighten spacing and hierarchy.
 - Make badges, panels, and tables consistent.
 - Ensure no text overlaps at common desktop widths.
-- Rewrite README for Technical Support Engineer / Product Support Engineer positioning.
+- Rewrite README for broad product, operations, and engineering positioning.
 - Explain the Acme Zendesk/Jira/GitHub/logs scenario.
 - List included scope and deliberate cuts.
 - Add run instructions.
@@ -51,7 +51,7 @@ docs/screenshots/
 Use this structure:
 
 1. Project summary.
-2. Target role: Technical Support Engineer / Product Support Engineer.
+2. Target audience: product, operations, and engineering teams.
 3. Demo scenario: Acme GitHub sync failure.
 4. What Relay shows in one workspace: Zendesk, Jira, GitHub, logs, notes.
 5. How to run locally.

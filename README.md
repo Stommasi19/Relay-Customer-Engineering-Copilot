@@ -1,8 +1,8 @@
-# Relay — Customer Engineering Copilot
+# Relay — Integration Operations Workspace
 
-Relay is a support investigation workspace for Technical Support, Product Support, Implementation, and Solutions Engineering teams handling customer integration failures.
+Relay is an investigation and coordination workspace for product, operations, and engineering teams working through complex integration failures.
 
-The current MVP turns a scattered debugging process into one focused workflow: start from a support ticket, inspect customer and environment context, correlate API logs with Jira and GitHub records, review similar incidents, record a diagnosis, and leave a clear next action.
+The current MVP turns a scattered debugging process into one focused workflow: start from a reported issue, inspect account and environment context, correlate API logs with Jira and GitHub records, review similar incidents, record a diagnosis, and leave a clear next action.
 
 ## Quick facts
 
@@ -11,12 +11,12 @@ The current MVP turns a scattered debugging process into one focused workflow: s
 | **Status** | Functional static MVP; backend and live integrations are the next credibility layer |
 | **Current stack** | React 19, TypeScript, Vite, CSS, Docker, Caddy |
 | **Current data** | Typed, seeded support scenarios; no external credentials required |
-| **Target users** | Technical Support Engineers, Product Support Engineers, Implementation Engineers, Solutions Engineers |
+| **Target users** | Product, operations, and engineering teams |
 | **Primary scenario** | Diagnose a GitHub sync failure caused by an expired OAuth token |
 
 ## The problem
 
-Customer-facing engineers rarely debug from one system. A single integration incident can require a support ticket, customer configuration, API logs, a Jira issue, a GitHub pull request, internal notes, and prior incidents.
+Cross-functional teams rarely investigate from one system. A single integration incident can require a reported issue, account configuration, API logs, a Jira issue, a GitHub pull request, internal notes, and prior incidents.
 
 The cost is not only tool switching. Important reasoning gets lost:
 
@@ -25,7 +25,7 @@ The cost is not only tool switching. Important reasoning gets lost:
 - Is the error caused by authentication, permissions, rate limits, malformed data, or configuration?
 - Has the same failure happened before?
 - Is Engineering already working on a related issue?
-- What can Support confidently tell the customer now?
+- What is the clearest next step and owner?
 
 Relay makes that investigation path the product instead of treating it as a collection of unrelated links.
 
@@ -42,8 +42,8 @@ Next action: Ask an Acme administrator to reconnect GitHub
 
 ## What the MVP demonstrates
 
-- Zendesk-style ticket inbox with status, priority, assignee, customer, and integration context.
-- Ticket workspace with the original requester message and customer environment details.
+- Issue inbox with status, priority, assignee, account, and integration context.
+- Investigation workspace with the original report and environment details.
 - Diagnosis, blocker, owner, and next-action framing.
 - Integration-event console with timestamps, status codes, payload summaries, and failure types.
 - Related incident history for recognizing repeated failure patterns.
@@ -54,11 +54,11 @@ Next action: Ask an Acme administrator to reconnect GitHub
 
 ## Current architecture
 
-The MVP is intentionally frontend-only. This proves the support workflow before adding infrastructure that would otherwise hide whether the product is useful.
+The MVP is intentionally frontend-only. This proves the investigation workflow before adding infrastructure that would otherwise hide whether the product is useful.
 
 ```mermaid
 flowchart LR
-    Engineer["Support or solutions engineer"] --> App["React + TypeScript application"]
+    Team["Product, operations, or engineering teammate"] --> App["React + TypeScript application"]
     App --> Inbox["Ticket inbox"]
     App --> Workspace["Ticket investigation workspace"]
     App --> Logs["Integration event console"]
@@ -78,22 +78,22 @@ flowchart LR
 
 ```mermaid
 sequenceDiagram
-    actor Engineer
+    actor Teammate
     participant Inbox as Ticket inbox
     participant Workspace as Investigation workspace
     participant Logs as Integration events
     participant History as Related history
     participant Eng as Jira / GitHub context
 
-    Engineer->>Inbox: Select customer ticket
-    Inbox->>Workspace: Load ticket and account context
-    Engineer->>Logs: Inspect status codes and event sequence
-    Logs-->>Engineer: Show repeated 401 OAuth failures
-    Engineer->>History: Compare prior incidents
-    History-->>Engineer: Surface matching reconnect resolution
-    Engineer->>Eng: Check linked defect or code change
-    Eng-->>Engineer: Return engineering status
-    Engineer->>Workspace: Record diagnosis, owner, and next action
+    Teammate->>Inbox: Select reported issue
+    Inbox->>Workspace: Load issue and account context
+    Teammate->>Logs: Inspect status codes and event sequence
+    Logs-->>Teammate: Show repeated 401 OAuth failures
+    Teammate->>History: Compare prior incidents
+    History-->>Teammate: Surface matching reconnect resolution
+    Teammate->>Eng: Check linked defect or code change
+    Eng-->>Teammate: Return engineering status
+    Teammate->>Workspace: Record diagnosis, owner, and next action
 ```
 
 ## Information model
